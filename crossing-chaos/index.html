@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>Crossing Chaos</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1F1F20; }
+      /* The game is laid out for a 9:16 portrait phone. On wider screens (desktop, CrazyGames' landscape frame) the canvas
+         keeps 9:16 and is centred; on tall phones it fills the screen. fitCanvas() below sets the size. */
+      #unity-canvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block;
+                      background: #1F1F20; outline: none; }
+      body { background: #26332b; }
+      #loading { position: fixed; left: 50%; bottom: 12%; width: 50%; max-width: 320px; height: 8px; transform: translateX(-50%);
+                 background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+      #loading-fill { width: 0; height: 100%; background: #ffd34d; transition: width .15s linear; }
+    </style>
+    <!-- CrazyGames HTML5 SDK v3 (their CDN). On any other domain its environment is "disabled" and the bridge skips every call. -->
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading"><div id="loading-fill"></div></div>
+    <script>
+      // Crossing Chaos web (CrazyGames). SDK.init() first; the C# bridge (CrazyBridge.jslib) waits for __cgReady.
+      window.__cgReady = false;
+      window.__cgUsable = function () {
+        var sdk = window.CrazyGames && window.CrazyGames.SDK;
+        return !!(sdk && window.__cgReady && (sdk.environment === 'crazygames' || sdk.environment === 'local'));
+      };
+      if (window.CrazyGames && window.CrazyGames.SDK) {
+        window.CrazyGames.SDK.init().then(function () { window.__cgReady = true; })
+                                    .catch(function (e) { console.warn('[CG] init', e); window.__cgReady = false; });
+      }
+      // Keep page scrolling keys inside the game iframe.
+      window.addEventListener('keydown', function (e) {
+        if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+      });
+      // Prevent the canvas' context menu (long-press / right-click).
+      document.querySelector('#unity-canvas').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      // Keep the canvas no wider than 9:16 (portrait game); taller-than-9:16 screens use the full height and width.
+      function fitCanvas() {
+        var c = document.querySelector('#unity-canvas');
+        var w = window.innerWidth, h = window.innerHeight, maxW = h * 9 / 16;
+        c.style.width = Math.floor(Math.min(w, maxW)) + 'px';
+        c.style.height = h + 'px';
+      }
+      window.addEventListener('resize', fitCanvas);
+      fitCanvas();
+    </script>
+    <script src="Build/CrazyGames.loader.js"></script>
+    <script>
+      var fill = document.querySelector('#loading-fill');
+      createUnityInstance(document.querySelector('#unity-canvas'), {
+        arguments: [],
+        dataUrl: "Build/CrazyGames.data.unityweb",
+        frameworkUrl: "Build/CrazyGames.framework.js.unityweb",
+        codeUrl: "Build/CrazyGames.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Mastazee Studios",
+        productName: "Crossing Chaos",
+        productVersion: "0.1.0",
+        // Saves go to Application.persistentDataPath; sync them to IndexedDB automatically (otherwise progress is lost).
+        autoSyncPersistentDataPath: true,
+      }, function (progress) {
+        fill.style.width = Math.round(progress * 100) + '%';
+      }).then(function (unityInstance) {
+        document.querySelector('#loading').style.display = 'none';
+        window.unityInstance = unityInstance;
+      }).catch(function (message) {
+        console.error(message);
+      });
+    </script>
+  </body>
+</html>
