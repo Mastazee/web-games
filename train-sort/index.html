@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>Train Sort</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #231F20; }
+      #unity-canvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block;
+                      background: #231F20; outline: none; }
+      body { background: #2f4a2f; }
+      #loading { position: fixed; left: 50%; bottom: 12%; width: 50%; max-width: 320px; height: 8px; transform: translateX(-50%);
+                 background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+      #loading-fill { width: 0; height: 100%; background: #ffd34d; transition: width .15s linear; }
+    </style>
+    <!-- Poki SDK (Poki's own CDN). Locally, without network, the game still runs: the bridge treats a missing SDK as "no ads". -->
+    <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading"><div id="loading-fill"></div></div>
+    <script>
+      // Train Sort web (Poki). PokiSDK.init() as early as possible; the C# bridge (PokiBridge.jslib) waits for __pokiReady.
+      window.__pokiReady = false;
+      if (window.PokiSDK) {
+        PokiSDK.init().then(function () { window.__pokiReady = true; })
+                      .catch(function () { window.__pokiReady = true; });   // ad blocker: the game continues, ads resolve at once
+      }
+      // Keep page scrolling keys inside the game iframe.
+      window.addEventListener('keydown', function (e) {
+        if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+      });
+      // Prevent the canvas' context menu (long-press / right-click).
+      document.querySelector('#unity-canvas').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      function fitCanvas() {
+        var c = document.querySelector('#unity-canvas');
+        var w = window.innerWidth, h = window.innerHeight, maxW = h * 9 / 16;
+        c.style.width = Math.floor(Math.min(w, maxW)) + 'px';
+        c.style.height = h + 'px';
+      }
+      window.addEventListener('resize', fitCanvas);
+      fitCanvas();
+    </script>
+    <script src="Build/Poki.loader.js"></script>
+    <script>
+      var fill = document.querySelector('#loading-fill');
+      createUnityInstance(document.querySelector('#unity-canvas'), {
+        arguments: [],
+        dataUrl: "Build/Poki.data.unityweb",
+        frameworkUrl: "Build/Poki.framework.js.unityweb",
+        codeUrl: "Build/Poki.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Mastazee Studios",
+        productName: "Train Sort",
+        productVersion: "1.0.2",
+        // Saves go to Application.persistentDataPath; sync them to IndexedDB automatically (otherwise progress is lost).
+        autoSyncPersistentDataPath: true,
+      }, function (progress) {
+        fill.style.width = Math.round(progress * 100) + '%';
+      }).then(function (unityInstance) {
+        document.querySelector('#loading').style.display = 'none';
+        window.unityInstance = unityInstance;
+      }).catch(function (message) {
+        console.error(message);
+      });
+    </script>
+  </body>
+</html>
